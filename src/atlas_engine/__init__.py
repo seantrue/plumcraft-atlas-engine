@@ -105,6 +105,12 @@ class AtlasEngine(Engine):
     family = "atlas"
     # Every building block (Vary, sequences, files), as ANY ports.
     building_blocks = True
+    # Pillow encodes and decodes the pictures: its version joins the memo salt, so an upgrade never
+    # serves an old result.
+    dependencies = ("pillow",)
+    # The licences of what it is built from, and of what those require, for the editor's
+    # Acknowledgements window (capability `acknowledgements`).
+    acknowledgements = ("plumcraft-engine", "pillow")
 
     def __init__(self, info: dict | None = None):
         super().__init__(info)
