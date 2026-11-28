@@ -2,8 +2,12 @@
 id = "atlas"
 name = "Atlas"
 mode = "process"
-command = ["uv", "run", "--project", ".", "python", "-m", "atlas_engine"]
+command = ["uv", "run", "--quiet", "--project", ".", "python", "-m", "atlas_engine"]
 cwd = "."
 restart = "on-crash"
 max_restarts = 5
 hint = "uv sync, in this project"
+demo = "examples/demo.json"
+
+[conformance]
+slow = "atlas.slow"

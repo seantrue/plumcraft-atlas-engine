@@ -4,17 +4,13 @@ version = "0.1.0"
 description = "Atlas: a PlumCraft engine"
 requires-python = ">=3.12"
 license = "MIT OR Apache-2.0"
-dependencies = ["plumcraft-engine", "pillow>=10"]
+dependencies = ["plumcraft-engine>=0.3,<0.4", "pillow>=10"]
 
 [project.scripts]
 atlas-engine = "atlas_engine.__main__:main"
 
 [dependency-groups]
 dev = ["pytest>=8", "ruff>=0.6"]
-
-# Where the PlumCraft SDK comes from; README.md says how to switch.
-[tool.uv.sources]
-plumcraft-engine = { git = "https://github.com/seantrue/plumcraft", subdirectory = "python", rev = "34f6aea64ecea71accb240cda972330f3b242d45" }
 
 [build-system]
 requires = ["hatchling"]

@@ -28,20 +28,44 @@ scripts/run --watch loud.text   # the demo, events as they come
 | `scripts/nodes` | `plumcraft-engine nodes`: the catalogue, in process | uv |
 | `scripts/run [GRAPH] [--watch NODE.PORT]... [--cancel-after S] [--attach URL]` | `plumcraft-engine run`: the demo by default; exits 0 when every node is done or cached | uv |
 | `scripts/serve [PORT]` | `python -m atlas_engine --listen 127.0.0.1:PORT`, 7311 by default | uv |
-| `scripts/conform` | `plumcraft-engine check`: PlumCraft's conformance cases, in process and over HTTP | uv |
-| `scripts/cli-run [GRAPH]` | serves this engine, then `plumcraft run --attach`: the same run through PlumCraft's Rust CLI | a built PlumCraft |
+| `scripts/conform` | `plumcraft-engine check`: PlumCraft's conformance cases, in process and over HTTP; then `plumcraft conform`, the Rust half on a socket and over HTTP, when PlumCraft is built | uv |
+| `scripts/cli-run [GRAPH] [--http]` | `plumcraft run --engine-manifest`: the same run through PlumCraft's Rust CLI | a built PlumCraft |
+| `scripts/editor [GRAPH]` | `plumcraft-editor --engine-manifest`: the editor with this engine, on the demo by default | a built PlumCraft |
+| `scripts/install`, `scripts/uninstall` | Link `plumcraft-engine.toml` into `~/.config/plumcraft/engines/`, so every editor offers this engine | |
+
+"A built PlumCraft" means the Rust editor and CLI: `cargo install plumcraft plumcraft-editor`, or a checkout with `PLUMCRAFT_HOME` set to it. The other scripts need only uv.
+
+On Windows the scripts are bash: run them from Git Bash, or as `bash scripts/check` with Git for Windows' `bash.exe`.
 
 ## Using it in the editor
 
 ```sh
-scripts/serve
+scripts/editor
 ```
 
-In the editor: Engine › Attach…, then `http://127.0.0.1:7311`, with no token. Open `examples/demo.json` and run it.
+The editor starts this engine from `plumcraft-engine.toml` and opens the demo. `scripts/_plumcraft.sh` looks for the editor in `$PLUMCRAFT_BIN`, on PATH, then in your PlumCraft checkout's `target/`; build it there with `cargo build --release -p plumcraft -p plumcraft-editor`.
 
-**The loop:** edit a node, restart the server, Engine › Reconnect, run.
+**The loop:** edit a node, Engine › Reconnect (a fresh process, the same graph), run.
 
-The editor can't start this engine by itself yet: `plumcraft-engine.toml` is written ready for that, but nothing reads it until PlumCraft loads engine manifests.
+To have every editor offer this engine, `scripts/install`, then Engine › Reload Engine List in one already running. The Engine menu lists it with two hostings, a process and HTTP. Picking it while another engine is connected adds it beside that one.
+
+To debug, or to reach an engine on another machine, serve it yourself and attach: `scripts/serve`, then Engine › Attach…, `http://127.0.0.1:7311`, with the token from `.engine-token`, which `scripts/serve` makes on first use and git ignores. An HTTP engine always needs a token, on loopback too: a web page you have open can reach loopback.
+
+## Sharing it
+
+Publish it as a Python package. Anyone with PlumCraft then installs it and registers it:
+
+```sh
+uv build                              # dist/atlas-engine-0.1.0-py3-none-any.whl and the sdist
+uv publish                            # to PyPI, or hand the wheel over
+
+uv tool install atlas-engine              # on their machine: or pipx, or pip into any environment
+atlas-engine register                     # every editor now offers it
+```
+
+`atlas-engine register` writes `~/.config/plumcraft/engines/atlas.toml`, a manifest that starts the engine with the Python it was installed with. It works wherever the tool lives, and opens the demo the wheel carries (`examples/` goes in the wheel). `atlas-engine unregister` removes it, and `atlas-engine register --print` shows it without writing. It leaves a checkout's `scripts/install` link alone unless given `--force`.
+
+The wheel names `plumcraft-engine>=0.3,<0.4` as a dependency, so the installer gets the SDK from PyPI.
 
 ## PyCharm
 
@@ -57,8 +81,9 @@ Run configurations, in the toolbar's list:
 | Nodes | The catalogue |
 | Tests | Everything in `tests/` |
 | Conformance | The conformance checks alone |
+| Editor | `scripts/editor` |
 
-**To stop at a breakpoint in a node:** debug "Serve (HTTP 7311)", attach from the editor (or run "Run demo (attached)"), and run. The node stops at the breakpoint. The engine keeps answering while it is paused, so the editor shows the node as running; after a long pause it may report the run as failed, and the real reply replaces that when you resume. "Run demo" under Debug needs no editor at all.
+**To stop at a breakpoint in a node:** debug "Serve (HTTP 7311)", attach from the editor with Engine › Attach… (or run "Run demo (attached)"), and run. The node stops at the breakpoint. The engine keeps answering while it is paused, so the editor shows the node as running; after a long pause it may report the run as failed, and the real reply replaces that when you resume. "Run demo" under Debug needs no editor at all.
 
 `.run/`, `.idea/atlas-engine.iml` and `.idea/modules.xml` are committed. `.idea/misc.xml` names your machine's interpreter, so it isn't.
 
@@ -73,6 +98,8 @@ def reverse(self, text: Text) -> Text:
     return text[::-1]
 ```
 
+`Text` and the other types come from `plumcraft_engine`; add the import if this file doesn't have it yet.
+
 - **Inputs:** annotations make the ports. A plain `str`, `int`, `float`, `bool` or `Literal` is a widget that can also be wired; a wire type such as `Text` is a socket.
 - **Output:** the return annotation. A `NamedTuple` gives several outputs.
 - **Errors:** raise `ConfigError` for something the user can fix, `OpError` for a failure on this input.
@@ -85,11 +112,14 @@ The PlumCraft SDK's `python/README.md` lists every annotation.
 
 ## The SDK
 
-`pyproject.toml` pins the PlumCraft SDK to a commit of PlumCraft's `headless-write-files` branch, which has what this engine needs (`register`, among others), until `plumcraft-engine` has a release with it. To work against a PlumCraft checkout instead, point the source at it:
+`pyproject.toml` takes the SDK from PyPI: `plumcraft-engine>=0.3,<0.4`, the release that has nested lists, derived views, Save Result's question and acknowledgements. To work against a PlumCraft checkout instead, add a source for it:
 
 ```toml
+[tool.uv.sources]
 plumcraft-engine = { path = "../plumcraft/python", editable = true }
 ```
+
+A source is for working here only: the wheel still names the PyPI release, whatever `[tool.uv.sources]` says.
 
 ## Licence
 

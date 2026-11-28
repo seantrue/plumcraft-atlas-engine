@@ -10,6 +10,21 @@ The maintainer wrote PlumCraft and its Python engine SDK, and directed the `plum
 
 ## Contributions
 
+### 2026-11-28 — On the released SDK 0.3 (PlumCraft 0.8.0), with acknowledgements (Claude Opus 5.5)
+
+**What the maintainer asked for:** "External engines (opencv, for instance) need to be brought up to date with the new engine spec." Then: "fix b181, then FR7". How far each engine should go was not settled; the controlling session read it as: the released SDK, the tests and conformance passing on it, and what the spec now asks of an engine where it is small, with anything larger written up as a proposal.
+
+**What the AI did:**
+- `pyproject.toml`, `uv.lock`: `plumcraft-engine>=0.3,<0.4` from PyPI, in place of the git pin to PlumCraft `34f6aea` (SDK 0.2.0); `pyuncommonkit` 0.2.0 to 0.3.0.
+- `src/atlas_engine/__init__.py` (+6): `dependencies = ("pillow",)`, as `plumcraft-engine new` now writes for an engine with pictures (Pillow's version joins the memo salt), and `acknowledgements = ("plumcraft-engine", "pillow")` for the editor's Acknowledgements window (Pillow, NumPy, blake3, pyuncommonkit, the SDK).
+- `tests/test_engine.py` (+15): hello offers `acknowledgements` and the operation names the SDK, Pillow and NumPy. `tests/golden/schema.json` (+29, regenerated): SDK 0.3 adds the building block `seq.flatten`; nothing else moved.
+- **Brought level with a fresh `plumcraft-engine new`**, since Atlas is the generator's sample: the manifest gains `--quiet`, `demo` and `[conformance] slow` (spec 16.6); `scripts/serve` and the PyCharm Serve configuration pass a token; `scripts/cli-run` runs from the manifest and `scripts/conform` adds the Rust half when PlumCraft is built; `scripts/editor`, `install`, `uninstall` and the Editor configuration are new (~60 LOC of scripts, all template text); `tests/conftest.py` anchors the demo; the README takes the template's sections on the scripts, the editor and sharing, and says where the SDK comes from now (+38 −8). It no longer says the editor can't start this engine by itself, or "with no token".
+- **Capabilities:** `acknowledgements` taken up. `lists.nested` and `view.derive` come free from the SDK host. `output.save.question` comes free with the SDK's PNG and JPEG formats, since Ramp and the conversions output ARRAYs.
+
+**Defects found:** the README and `scripts/serve` served HTTP with no token, which the SDK already refused at the old pin, and `scripts/cli-run` relied on it; caught by comparing with a freshly generated engine, then running the old command (`an HTTP engine needs a token`).
+
+**Checked** (fresh scratch store each run, `COMMONKIT_HASH=b3`): before any change, 31 passed on the old pin; after, `uv run pytest` 32 passed, `ruff check` and `ruff format --check` clean; `scripts/conform`: 14 of 14 cases in `plumcraft-engine check`, 18 of 18 in `plumcraft conform` (a PlumCraft release build from 2026-11-25). The acknowledgements test failed with the old source, and passed with the attribute. `scripts/serve` started with a token and answered `acknowledgements` over HTTP. Not run: the editor, `scripts/editor`, `install`, Windows.
+
 ### 2026-11-13 — The SDK pin moved to PlumCraft 0.7.0: commonkit's hash switch (Claude Opus 5.5)
 
 **What the maintainer asked for:** the commonkit hash facade, layer 3 (plum `docs/plans/2026-11-12-commonkit-hash-facade.md` §3.8, the maintainer's D23 1a): move the PlumCraft dependents onto the release that hashes through commonkit's facade, so every handle is in one algorithm, chosen by commonkit's `HASH` (the store's `.policy.json`, then `COMMONKIT_HASH`, then `b3`).
