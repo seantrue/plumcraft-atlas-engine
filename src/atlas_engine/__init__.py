@@ -36,7 +36,7 @@ from plumcraft_engine import (
     svg,
 )
 
-__version__ = "0.1.0"
+__version__ = "0.1.1"
 
 HEX_COLOR = re.compile(r"#[0-9a-fA-F]{6}")
 
